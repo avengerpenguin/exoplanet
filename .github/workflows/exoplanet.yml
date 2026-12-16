@@ -43,8 +43,8 @@ jobs:
       - name: Fetch feeds & curate with MLX
         run: python exoplanet.py
         env:
-          WEBSHARE_USERNAME: ${secrets.WEBSHARE_USERNAME}
-          WEBSHARE_PASSWORD: ${secrets.WEBSHARE_PASSWORD}
+          WEBSHARE_USERNAME: ${{ secrets.WEBSHARE_USERNAME }}
+          WEBSHARE_PASSWORD: ${{ secrets.WEBSHARE_PASSWORD }}
 
       - name: Commit updated state and generated content
         run: |
