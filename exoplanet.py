@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import hashlib
 import json
+import os
 import re
 import sys
 import tempfile
@@ -20,6 +21,7 @@ from tqdm import tqdm
 from youtube_transcript_api import YouTubeTranscriptApi
 import mlx_whisper
 import yt_dlp
+from youtube_transcript_api.proxies import WebshareProxyConfig
 
 LOOKBACK_DAYS = 7
 MODEL_REPO = "mlx-community/whisper-small.en-mlx-q4"
@@ -32,21 +34,8 @@ EXOPLANET_DIR = ROOT / "content"
 REJECTED_PAGE = ROOT / "content" / "pages" / "rejected.md"
 
 HEADERS = {"User-Agent": "Exoplanet/1.0 (+https://github.com/avengerpenguin/exoplanet)"}
-http_client = Session()
-http_client.headers.update(
-    {
-        "User-Agent": (
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/131.0.0.0 Safari/537.36"
-        ),
-        "Accept-Language": "en-GB,en;q=0.9",
-        "Accept-Encoding": "gzip, deflate",
-    }
-)
-
-
 NEBULA_EXCLUSIVE_RE = re.compile(r"\|\s*(nebula plus|bonus vid|nebula first)\s*$", re.I)
+
 
 def entry_datetime(entry: dict) -> datetime | None:
     """Return entry publication/update time in UTC, or None if missing."""
@@ -55,8 +44,9 @@ def entry_datetime(entry: dict) -> datetime | None:
         return None
     return datetime(*parsed[:6], tzinfo=timezone.utc)
 
+
 def find_youtube_mirror_id(
-    client: httpx.Client, yt_channel_id: str, nebula_title: str
+    client: httpx.Client, yt_channel_id: str, nebula_title: str,
 ) -> str | None:
     yt_feed_url = f"https://youtube.com{yt_channel_id}"
     try:
@@ -97,7 +87,8 @@ def enrich_nebula_entry(
             if transcript:
                 return (
                     "Nebula (YT Transcript)",
-                    f"Channel: {feed_title}\nCategories: {cats}\nTitle: {title}\n\nTranscript:\n{transcript[:max_chars]}",
+                    f"Channel: {feed_title}\nCategories: {cats}\nTitle: "
+                    f"{title}\n\nTranscript:\n{transcript[:max_chars]}",
                 )
 
     note = trafilatura.extract(entry.get("summary", "")) or ""
@@ -109,9 +100,11 @@ def enrich_nebula_entry(
             f"Title: {title}\n"
             f"Creator note: {note}\n"
             "(No public transcript available because this is hosted on Nebula; "
-            "judge by creator bio, categories, and essay topic rather than caption length.)"
+            "judge by creator bio, categories, and essay topic rather than caption "
+            "length.)"
         ),
     )
+
 
 def item_hash(entry_id: str) -> str:
     return hashlib.sha256(entry_id.encode("utf-8")).hexdigest()[:16]
@@ -130,43 +123,14 @@ def extract_youtube_id(url: str) -> str | None:
 
 
 def fetch_youtube_transcript(video_id: str) -> str | None:
-    api = YouTubeTranscriptApi(http_client=http_client)
+    api = YouTubeTranscriptApi(
+        proxy_config=WebshareProxyConfig(
+            proxy_username=os.environ["WEBSHARE_USERNAME"],
+            proxy_password=os.environ["WEBSHARE_PASSWORD"],
+        ),
+    )
     transcript = api.fetch(video_id)
     return " ".join(snippet.text for snippet in transcript)
-
-
-# def fetch_youtube_transcript(video_id: str) -> str | None:
-#     url = f"https://youtube.com/watch?v={video_id}"
-#
-#     with tempfile.TemporaryDirectory() as tmpdir:
-#         ydl_opts = {
-#             "format": "bestaudio/best",
-#             "outtmpl": str(Path(tmpdir) / "%(id)s.%(ext)s"),
-#             "quiet": True,
-#             "no_warnings": True,
-#             "noplaylist": True,
-#         }
-#
-#         try:
-#             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-#                 info = ydl.extract_info(url, download=True)
-#                 audio_path = Path(ydl.prepare_filename(info))
-#         except Exception:
-#             return None
-#
-#         if not audio_path.exists():
-#             return None
-#
-#         try:
-#             result = mlx_whisper.transcribe(
-#                 str(audio_path),
-#                 path_or_hf_repo=MODEL_REPO,
-#             )
-#         except Exception:
-#             return None
-#
-#     text = " ".join(result.get("text", "").split())
-#     return text or None
 
 
 def enrich_entry(
@@ -235,7 +199,8 @@ def enrich_entry(
             print(f"  [!] Fetch failed for {link}: {e}")
 
     payload = clean_text or summary
-    return "Article/Blog", f"Title: {title}\n{cat_line}\nContent:\n{payload[:max_chars]}"
+    return "Article/Blog", (f"Title: {title}\n{cat_line}\nContent:\n"
+                            f"{payload[:max_chars]}")
 
 
 def parse_json_response(raw: str) -> dict | None:
@@ -248,12 +213,20 @@ def parse_json_response(raw: str) -> dict | None:
         return None
 
 
-def evaluate_with_llm(model, tokenizer, taste_profile: str, source_type: str, payload: str) -> dict:
+def evaluate_with_llm(
+    model,
+    tokenizer,
+    taste_profile: str,
+    source_type: str,
+    payload: str,
+) -> dict:
     system_prompt = (
         "You are a strict, discerning personal editorial curator. "
         "Evaluate the item against the user's Taste Profile. "
-        "Ignore YouTube sponsor reads, fluff, and clickbait—judge only the concrete substance. "
-        "If 'Feed Categories' are provided, reuse them in the JSON 'tags' array when relevant "
+        "Ignore YouTube sponsor reads, fluff, and clickbait—judge only the concrete "
+        "substance. "
+        "If 'Feed Categories' are provided, reuse them in the JSON 'tags' array when "
+        "relevant "
         "and add at most 1-2 short topic tags. "
         "Respond ONLY with a valid JSON object matching this exact schema:\n"
         '{"score": <int 1-10>, "tags": ["<tag1>", "<tag2>"], '
@@ -265,13 +238,20 @@ def evaluate_with_llm(model, tokenizer, taste_profile: str, source_type: str, pa
         f"### TASTE PROFILE\n{taste_profile}\n\n"
         f"### ITEM ({source_type})\n{payload}"
     )
-    print(user_prompt if len(user_prompt) <= 200 else user_prompt[:200], file=sys.stderr)
+    print(
+        user_prompt if len(user_prompt) <= 200 else user_prompt[:200],
+        file=sys.stderr,
+    )
 
     messages = [
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
     ]
-    prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    prompt = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True,
+    )
     raw_out = generate(model, tokenizer, prompt=prompt, max_tokens=300, verbose=False)
 
     parsed = parse_json_response(raw_out)
@@ -285,7 +265,12 @@ def evaluate_with_llm(model, tokenizer, taste_profile: str, source_type: str, pa
         }
     return parsed
 
-def build_tags_line(source_type: str, feed_categories: list[str], model_tags: list[str]) -> str:
+
+def build_tags_line(
+    source_type: str,
+    feed_categories: list[str],
+    model_tags: list[str],
+) -> str:
     seen: dict[str, str] = {}
     for raw in [source_type.lower(), *feed_categories, *model_tags]:
         for part in str(raw).split(","):
@@ -316,7 +301,11 @@ def write_pelican_article(
     tags_line = build_tags_line(source_type, feed_categories, raw_model_tags)
 
     link = entry.get("link", "")
-    badge = "Watch / Read Full" if verdict.get("format") == "full_watch_or_read" else "TL;DR Only"
+    badge = (
+        "Watch / Read Full" if verdict.get(
+            "format",
+        ) == "full_watch_or_read" else "TL;DR Only"
+    )
     md = (
         f"Title: {title}\n"
         f"Date: {item_dt.strftime('%Y-%m-%d %H:%M %z')}\n"
@@ -325,7 +314,8 @@ def write_pelican_article(
         f"Original_URL: {link}\n"
         f"Source_Feed: {feed_title}\n"
         f"Score: {verdict.get('score')}/10\n\n"
-        f"**Source:** [{feed_title}]({link}) ({source_type} · **{badge}** · Score: {verdict.get('score')}/10)\n\n"
+        f"**Source:** [{feed_title}]({link}) ({source_type} · **{badge}** · Score: "
+        f"{verdict.get('score')}/10)\n\n"
         f"> **Why it made the cut:** {verdict.get('reason', '')}\n\n"
         f"### Key Takeaways\n\n"
         f"{verdict.get('tldr', '')}\n"
@@ -349,7 +339,7 @@ def render_rejected_page(limit: int):
 
         rows.append(
             f"| {item['date']} | {item['source']} | [{safe_title}]({item['link']}) "
-            f"| **{item['score']}/10** | {safe_reason} |"
+            f"| **{item['score']}/10** | {safe_reason} |",
         )
 
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -364,6 +354,7 @@ def render_rejected_page(limit: int):
         + "\n"
     )
     REJECTED_PAGE.write_text(page_md, encoding="utf-8")
+
 
 def extract_categories(entry: dict, feed_meta: dict | None = None) -> list[str]:
     raw = list(entry.get("tags") or [])
@@ -380,12 +371,15 @@ def extract_categories(entry: dict, feed_meta: dict | None = None) -> list[str]:
             categories.append(term)
     return categories
 
+
 def main():
     config = tomllib.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     taste_profile = TASTE_PATH.read_text(encoding="utf-8")
 
     SEEN_PATH.parent.mkdir(parents=True, exist_ok=True)
-    seen: dict = json.loads(SEEN_PATH.read_text(encoding="utf-8")) if SEEN_PATH.exists() else {}
+    seen: dict = (
+        json.loads(SEEN_PATH.read_text(encoding="utf-8")) if SEEN_PATH.exists() else {}
+    )
 
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(days=LOOKBACK_DAYS)
@@ -437,34 +431,46 @@ def main():
     for h, feed_title, source_type, entry, payload, item_dt in new_items:
         title = entry.get("title", "Untitled")
         print(f"Scoring [{source_type}] {title[:60]}...")
-        verdict = evaluate_with_llm(model, tokenizer, taste_profile, source_type, payload)
+        verdict = evaluate_with_llm(
+            model,
+            tokenizer,
+            taste_profile,
+            source_type,
+            payload,
+        )
         score = int(verdict.get("score", 0))
 
         seen[h] = {"title": title, "score": score, "published": item_dt.isoformat()}
 
-        if score >= config["min_score"]:
-            print(f"  -> ACCEPTED ({score}/10)")
-            write_pelican_article(entry, feed_title, source_type, extract_categories(entry, parsed_feed), verdict, item_dt)
-        else:
-            print(f"  -> REJECTED ({score}/10): {verdict.get('reason')}")
-            with REJECTED_LOG.open("a", encoding="utf-8") as f:
-                f.write(
-                    json.dumps(
-                        {
-                            "date": item_dt.strftime("%Y-%m-%d"),
-                            "source": f"{source_type} ({feed_title})",
-                            "title": title,
-                            "link": entry.get("link", ""),
-                            "score": score,
-                            "reason": verdict.get("reason", ""),
-                        }
-                    )
-                    + "\n"
-                )
+    if score >= config["min_score"]:
+        print(f"  -> ACCEPTED ({score}/10)")
+        write_pelican_article(
+            entry,
+            feed_title,
+            source_type,
+            extract_categories(entry, parsed_feed),
+            verdict,
+            item_dt,
+        )
+    else:
+        print(f"  -> REJECTED ({score}/10): {verdict.get('reason')}")
+        with REJECTED_LOG.open("a", encoding="utf-8") as f:
+            f.write(
+                json.dumps({
+                    "date": item_dt.strftime("%Y-%m-%d"),
+                    "source": f"{source_type} ({feed_title})",
+                    "title": title,
+                    "link": entry.get("link", ""),
+                    "score": score,
+                    "reason": verdict.get("reason", ""),
+                })
+                + "\n",
+            )
 
-        SEEN_PATH.write_text(json.dumps(seen, indent=2), encoding="utf-8")
-        render_rejected_page(config["rejected_page_limit"])
-        print("Done.")
+            SEEN_PATH.write_text(json.dumps(seen, indent=2), encoding="utf-8")
+            render_rejected_page(config["rejected_page_limit"])
+            print("Done.")
+
 
 if __name__ == "__main__":
     main()
