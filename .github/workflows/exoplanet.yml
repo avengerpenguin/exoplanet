@@ -1,4 +1,4 @@
-name: Smart Planet Curate & Build
+name: Exoplanet Curate & Build
 
 on:
   schedule:
