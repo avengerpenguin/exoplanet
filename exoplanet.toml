@@ -1,0 +1,19 @@
+repo_slug = "avengerpenguin/exoplanet"
+model_id = "mlx-community/Qwen2.5-3B-Instruct-4bit"
+min_score = 6
+max_chars_per_item = 16000   # ~4k-5k tokens, fast on M1 & fits comfortably in 7GB RAM
+rejected_page_limit = 60
+
+feeds = [
+    "https://www.youtube.com/feeds/videos.xml?channel_id=UCEdXA7uliIbBT5aWhuR3dFQ",
+    "https://www.youtube.com/feeds/videos.xml?channel_id=UCUMwY9iS8oMyWDYIe6_RmoA",
+    "https://www.youtube.com/feeds/videos.xml?channel_id=UCkyOIS7HVHk1vtzsu2Bc1iw",
+    "https://www.youtube.com/feeds/videos.xml?channel_id=UCOzMAa6IhV6uwYQATYG_2kg",
+    "https://www.youtube.com/feeds/videos.xml?channel_id=UCIhJnsJ0IHlVNnYfp-gw_5Q",
+    "https://www.youtube.com/feeds/videos.xml?channel_id=UC0sA4gvlWFHfdwaPlBDqnGg",
+    "https://www.declassifieduk.org/feed/",
+    "https://leaddev.com/feed",
+]
+
+[nebula_to_youtube]
+bigjoel = "UCaN8GPBY8rhv3_M-h-i_y7g"

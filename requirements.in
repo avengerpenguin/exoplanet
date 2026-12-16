@@ -1,0 +1,11 @@
+voltaire >= 1.0.3
+httpx
+feedparser
+trafilatura
+mlx-lm
+youtube-transcript-api
+pelican
+markdown
+tqdm
+yt-dlp
+mlx-whisper

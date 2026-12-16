@@ -1,0 +1,77 @@
+name: Smart Planet Curate & Build
+
+on:
+  schedule:
+    # Runs every 6 hours
+    - cron: "15 */6 * * *"
+  workflow_dispatch:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: smart-planet
+  cancel-in-progress: false
+
+jobs:
+  curate-and-build:
+    # Only run on issue events if the issue has the 'rescue' label
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'rescue')
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+
+      - name: Cache Hugging Face MLX weights
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip pip-tools
+          pip-sync
+
+      - name: Fetch feeds & curate with MLX
+        run: python exoplanet.py
+
+      - name: Commit updated state and generated content
+        run: |
+          git config user.name "exoplanet[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add state/ content/ taste_profile.md
+          if ! git diff --cached --quiet; then
+            git commit -m "planet: curate new feed items [skip ci]"
+            git push
+          fi
+
+      - name: Build Pelican site
+        run: invoke publish
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy-pages:
+    needs: curate-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
