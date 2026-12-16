@@ -135,38 +135,38 @@ def fetch_youtube_transcript(video_id: str) -> str | None:
     return " ".join(snippet.text for snippet in transcript)
 
 
-def fetch_youtube_transcript(video_id: str) -> str | None:
-    url = f"https://youtube.com/watch?v={video_id}"
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        ydl_opts = {
-            "format": "bestaudio/best",
-            "outtmpl": str(Path(tmpdir) / "%(id)s.%(ext)s"),
-            "quiet": True,
-            "no_warnings": True,
-            "noplaylist": True,
-        }
-
-        try:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                info = ydl.extract_info(url, download=True)
-                audio_path = Path(ydl.prepare_filename(info))
-        except Exception:
-            return None
-
-        if not audio_path.exists():
-            return None
-
-        try:
-            result = mlx_whisper.transcribe(
-                str(audio_path),
-                path_or_hf_repo=MODEL_REPO,
-            )
-        except Exception:
-            return None
-
-    text = " ".join(result.get("text", "").split())
-    return text or None
+# def fetch_youtube_transcript(video_id: str) -> str | None:
+#     url = f"https://youtube.com/watch?v={video_id}"
+#
+#     with tempfile.TemporaryDirectory() as tmpdir:
+#         ydl_opts = {
+#             "format": "bestaudio/best",
+#             "outtmpl": str(Path(tmpdir) / "%(id)s.%(ext)s"),
+#             "quiet": True,
+#             "no_warnings": True,
+#             "noplaylist": True,
+#         }
+#
+#         try:
+#             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+#                 info = ydl.extract_info(url, download=True)
+#                 audio_path = Path(ydl.prepare_filename(info))
+#         except Exception:
+#             return None
+#
+#         if not audio_path.exists():
+#             return None
+#
+#         try:
+#             result = mlx_whisper.transcribe(
+#                 str(audio_path),
+#                 path_or_hf_repo=MODEL_REPO,
+#             )
+#         except Exception:
+#             return None
+#
+#     text = " ".join(result.get("text", "").split())
+#     return text or None
 
 
 def enrich_entry(
