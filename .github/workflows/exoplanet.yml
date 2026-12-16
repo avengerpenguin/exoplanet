@@ -5,8 +5,6 @@ on:
     # Runs every 6 hours
     - cron: "15 */6 * * *"
   workflow_dispatch:
-  issues:
-    types: [opened, labeled]
 
 permissions:
   contents: write
@@ -21,7 +19,6 @@ concurrency:
 jobs:
   curate-and-build:
     # Only run on issue events if the issue has the 'rescue' label
-    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'rescue')
     runs-on: macos-latest
 
     steps:
