@@ -6,6 +6,8 @@ import re
 import sys
 import tempfile
 import tomllib
+import requests
+import time
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -46,7 +48,9 @@ def entry_datetime(entry: dict) -> datetime | None:
 
 
 def find_youtube_mirror_id(
-    client: httpx.Client, yt_channel_id: str, nebula_title: str,
+    client: httpx.Client,
+    yt_channel_id: str,
+    nebula_title: str,
 ) -> str | None:
     yt_feed_url = f"https://youtube.com{yt_channel_id}"
     try:
@@ -127,10 +131,81 @@ def fetch_youtube_transcript(video_id: str) -> str | None:
         proxy_config=WebshareProxyConfig(
             proxy_username=os.environ["WEBSHARE_USERNAME"],
             proxy_password=os.environ["WEBSHARE_PASSWORD"],
+            filter_ip_locations=["us"],
         ),
     )
     transcript = api.fetch(video_id)
+    print(f"Successfully fetched transcript for {video_id}", file=sys.stderr)
     return " ".join(snippet.text for snippet in transcript)
+
+
+def fetch_youtube_transcript(video_id: str) -> str | None:
+    response = requests.get(
+        "https://api.supadata.ai/v1/transcript",
+        params={
+            "url": f"https://www.youtube.com/watch?v={video_id}",
+            "text": "true",
+            "mode": "native",
+        },
+        headers={"x-api-key": os.environ["SUPADATA_API_KEY"]},
+        timeout=30,
+    )
+    time.sleep(1.1)
+
+    if response.status_code == 206:
+        print(f"No native transcript available for {video_id}", file=sys.stderr)
+        return None
+
+    print(response.text)
+    response.raise_for_status()
+    content = response.json().get("content")
+    if not content:
+        return None
+
+    print(f"Successfully fetched transcript for {video_id}", file=sys.stderr)
+    return content
+
+
+def fetch_youtube_transcript(video_id: str) -> str | None:
+    response = requests.get(
+        "https://api.supadata.ai/v1/transcript",
+        params={
+            "url": f"https://youtube.com/watch?v={video_id}",
+            "text": "true",
+            "mode": "native",
+        },
+        headers={"x-api-key": os.environ["SUPADATA_API_KEY"]},
+        timeout=30,
+    )
+    time.sleep(1.1)
+
+    if response.status_code == 206:
+        print(f"No native transcript available for {video_id}", file=sys.stderr)
+        return None
+
+    if not response.ok:
+        print(response.text)
+        try:
+            err = response.json()
+        except requests.exceptions.JSONDecodeError:
+            err = {}
+
+        if (
+            err.get("error") == "invalid-request"
+            and "live" in err.get("details", "").lower()
+        ):
+            print(f"Skipping live stream {video_id}", file=sys.stderr)
+            return None
+
+        response.raise_for_status()
+
+    response.raise_for_status()
+    content = response.json().get("content")
+    if not content:
+        return None
+
+    print(f"Successfully fetched transcript for {video_id}", file=sys.stderr)
+    return content
 
 
 def enrich_entry(
@@ -199,8 +274,9 @@ def enrich_entry(
             print(f"  [!] Fetch failed for {link}: {e}")
 
     payload = clean_text or summary
-    return "Article/Blog", (f"Title: {title}\n{cat_line}\nContent:\n"
-                            f"{payload[:max_chars]}")
+    return "Article/Blog", (
+        f"Title: {title}\n{cat_line}\nContent:\n" f"{payload[:max_chars]}"
+    )
 
 
 def parse_json_response(raw: str) -> dict | None:
@@ -235,8 +311,7 @@ def evaluate_with_llm(
         '"reason": "<1 sentence explaining why it fits or fails the taste profile>"}'
     )
     user_prompt = (
-        f"### TASTE PROFILE\n{taste_profile}\n\n"
-        f"### ITEM ({source_type})\n{payload}"
+        f"### TASTE PROFILE\n{taste_profile}\n\n" f"### ITEM ({source_type})\n{payload}"
     )
     print(
         user_prompt if len(user_prompt) <= 200 else user_prompt[:200],
@@ -302,9 +377,12 @@ def write_pelican_article(
 
     link = entry.get("link", "")
     badge = (
-        "Watch / Read Full" if verdict.get(
+        "Watch / Read Full"
+        if verdict.get(
             "format",
-        ) == "full_watch_or_read" else "TL;DR Only"
+        )
+        == "full_watch_or_read"
+        else "TL;DR Only"
     )
     md = (
         f"Title: {title}\n"
@@ -349,9 +427,7 @@ def render_rejected_page(limit: int):
         f"Date: {now_str}\n\n"
         f"*Last updated: {now_str} — Showing last {len(recent)} skipped items.*\n\n"
         f"| Date | Source | Title | Score | Qwen's Reason | Feedback |\n"
-        f"| :--- | :--- | :--- | :---: | :--- | :---: |\n"
-        + "\n".join(rows)
-        + "\n"
+        f"| :--- | :--- | :--- | :---: | :--- | :---: |\n" + "\n".join(rows) + "\n"
     )
     REJECTED_PAGE.write_text(page_md, encoding="utf-8")
 
@@ -442,30 +518,32 @@ def main():
 
         seen[h] = {"title": title, "score": score, "published": item_dt.isoformat()}
 
-    if score >= config["min_score"]:
-        print(f"  -> ACCEPTED ({score}/10)")
-        write_pelican_article(
-            entry,
-            feed_title,
-            source_type,
-            extract_categories(entry, parsed_feed),
-            verdict,
-            item_dt,
-        )
-    else:
-        print(f"  -> REJECTED ({score}/10): {verdict.get('reason')}")
-        with REJECTED_LOG.open("a", encoding="utf-8") as f:
-            f.write(
-                json.dumps({
-                    "date": item_dt.strftime("%Y-%m-%d"),
-                    "source": f"{source_type} ({feed_title})",
-                    "title": title,
-                    "link": entry.get("link", ""),
-                    "score": score,
-                    "reason": verdict.get("reason", ""),
-                })
-                + "\n",
+        if score >= config["min_score"]:
+            print(f"  -> ACCEPTED ({score}/10)")
+            write_pelican_article(
+                entry,
+                feed_title,
+                source_type,
+                extract_categories(entry, parsed_feed),
+                verdict,
+                item_dt,
             )
+        else:
+            print(f"  -> REJECTED ({score}/10): {verdict.get('reason')}")
+            with REJECTED_LOG.open("a", encoding="utf-8") as f:
+                f.write(
+                    json.dumps(
+                        {
+                            "date": item_dt.strftime("%Y-%m-%d"),
+                            "source": f"{source_type} ({feed_title})",
+                            "title": title,
+                            "link": entry.get("link", ""),
+                            "score": score,
+                            "reason": verdict.get("reason", ""),
+                        }
+                    )
+                    + "\n",
+                )
 
             SEEN_PATH.write_text(json.dumps(seen, indent=2), encoding="utf-8")
             render_rejected_page(config["rejected_page_limit"])
