@@ -8,7 +8,7 @@ Score: 8/10
 
 **Source:** [LeadDev](https://leaddev.com/software-quality/junior-engineers-are-shipping-without-learning?utm_source=leaddev&utm_medium=RSS) (Article/Blog · **Watch / Read Full** · Score: 8/10)
 
-> **Why it made the cut:** The content closely aligns with the user's taste profile, particularly focusing on career development and software quality, and it provides concrete insights on how to maintain the skill of making decisions in a team environment.
+> **Why it made the cut:** The content closely aligns with the user's taste profile, particularly focusing on career development and software quality, and it provides concrete insights into the impact of using agents on junior engineers' learning and judgment.
 
 ### Key Takeaways
 
