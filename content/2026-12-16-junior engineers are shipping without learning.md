@@ -8,8 +8,8 @@ Score: 8/10
 
 **Source:** [LeadDev](https://leaddev.com/software-quality/junior-engineers-are-shipping-without-learning?utm_source=leaddev&utm_medium=RSS) (Article/Blog · **Watch / Read Full** · Score: 8/10)
 
-> **Why it made the cut:** The content closely aligns with the user's taste profile, particularly focusing on career development and software quality, and it provides concrete insights into the impact of using agents on junior engineers' learning and judgment.
+> **Why it made the cut:** The content aligns well with the user's taste profile, particularly in the areas of career development and software quality, as it focuses on the impact of AI on junior engineers' learning and development.
 
 ### Key Takeaways
 
-The shift towards using agents for code reviews and question answering has led to juniors losing the practice of building judgment. Pair programming with the agent in the room and guiding juniors to ask for options instead of answers can help maintain the skill of making decisions. Seniors also benefit from the friction of human interaction, as it keeps them engaged and reflective. The key is to maintain deliberate onboarding and mentoring to ensure juniors grow into stronger engineers.
+The article discusses how junior engineers are becoming more reliant on AI for code reviews and question answers, leading to a loss of judgment and learning opportunities. It highlights the importance of deliberate mentoring and pair programming to ensure junior engineers develop the skills needed to become strong engineers.

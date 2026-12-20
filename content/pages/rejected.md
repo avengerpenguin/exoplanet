@@ -1,11 +1,14 @@
 Title: Curation Audit Log (Rejected Items)
 Slug: rejected
-Date: 2026-12-17 01:08 UTC
+Date: 2026-12-20 04:58 UTC
 
-*Last updated: 2026-12-17 01:08 UTC — Showing last 21 skipped items.*
+*Last updated: 2026-12-20 04:58 UTC — Showing last 24 skipped items.*
 
 | Date | Source | Title | Score | Qwen's Reason | Feedback |
 | :--- | :--- | :--- | :---: | :--- | :---: |
+| 2026-12-17 | Article/Blog (Declassified UK) | [MI5 vetting of BBC was ‘excessive’, official admitted](https://www.declassifieduk.org/mi5-vetting-of-bbc-was-excessive-official-admitted/) | **1/10** | The content is focused on historical and political topics, which align with the user's Moderate Signal taste profile for thought-provoking essays on software craft, digital gardening, and personal knowledge management. However, it does not align with the user's specific interests in systems design, technical leadership, or environmentalism. |
+| 2026-12-17 | Article/Blog (Declassified UK) | [An Israeli general was almost arrested in London. What happened next?](https://www.declassifieduk.org/an-israeli-general-was-almost-arrested-in-london-what-happened-next/) | **2/10** | The content focuses on geopolitical tensions and legal issues between the UK and Israel, which aligns with the user's Moderate Signal taste profile for political content and international relations. |
+| 2026-12-18 | Article/Blog (Declassified UK) | [When Tony Blair resisted an arms embargo on Israel](https://www.declassifieduk.org/when-tony-blair-resisted-an-arms-embargo-on-israel/) | **1/10** | The content focuses on political decisions made by Tony Blair and his cabinet regarding arms exports to Israel, which aligns with the user's Moderate Signal taste profile for political content and systems design. |
 | 2026-12-14 | Article/Blog (Declassified UK) | [‘Guilty confessions’: The unofficial British army forum where users brag about bullying kids](https://www.declassifieduk.org/guilty-confessions-the-unofficial-british-army-forum-where-users-brag-about-bullying-kids/) | **3/10** | The content focuses on military ethics and misconduct, which aligns with the user's Moderate Signal taste profile for thought-provoking essays on software craft, digital gardening, and personal knowledge management. However, it does not provide substantial substance or unique insights, fitting the Hard Pass category. |
 | 2026-12-12 | YouTube (muchelleb) | [How to Choose a Path for 2027.](https://www.youtube.com/watch?v=WJJRRoFBEEo) | **1/10** | The content is overly metaphorical and fails to provide specific advice or actionable steps for choosing a path, instead focusing on a surface-level interpretation of a novel's metaphor. |
 | 2026-12-14 | YouTube (Novara Media) | [Why This G20 Summit Is A DISASTER - Novara Live](https://www.youtube.com/watch?v=Zm5Km2qaMtI) | **1/10** | The content is primarily focused on political and global issues, which aligns with the user's taste profile, but the video fails to provide substantial insights or substance beyond surface-level commentary. |
