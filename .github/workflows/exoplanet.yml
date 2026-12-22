@@ -47,6 +47,7 @@ jobs:
         env:
           WEBSHARE_USERNAME: ${{ secrets.WEBSHARE_USERNAME }}
           WEBSHARE_PASSWORD: ${{ secrets.WEBSHARE_PASSWORD }}
+          SUPADATA_API_KEY: ${{ secrets.SUPADATA_API_KEY }}
 
       - name: Commit updated state and generated content
         run: |
