@@ -1,11 +1,12 @@
 Title: Curation Audit Log (Rejected Items)
 Slug: rejected
-Date: 2026-12-25 13:53 UTC
+Date: 2026-12-29 07:02 UTC
 
-*Last updated: 2026-12-25 13:53 UTC — Showing last 47 skipped items.*
+*Last updated: 2026-12-29 07:02 UTC — Showing last 48 skipped items.*
 
 | Date | Source | Title | Score | Qwen's Reason | Feedback |
 | :--- | :--- | :--- | :---: | :--- | :---: |
+| 2026-12-28 | Article/Blog (Declassified UK) | [British universities paid £14 million by Ministry of Defence](https://www.declassifieduk.org/british-universities-paid-14-million-by-ministry-of-defence/) | **1/10** | The content focuses on the militarization of academia and the ethics of accepting defense sector funding, which does not align with the user's taste profile, which includes systems design, technical leadership, and philosophical topics related to environmentalism and feminism. |
 | 2026-12-20 | YouTube (muchelleb) | [How to Create a Better Vision Board for 2027 🧚💫](https://www.youtube.com/watch?v=TxOp73zTVME) | **1/10** | The content is focused on creating a vision board that addresses specific issues and fears, which aligns with the user's taste profile in systems design and personal growth. However, it fails to provide substantial insight or substance beyond the surface-level advice on vision boards. |
 | 2026-12-20 | YouTube (Novara Media) | [Literacy is Dying. Democracy is Next - Aaron Bastani meets James Marriott](https://www.youtube.com/watch?v=gVAZfm6wWPg) | **2/10** | The content focuses on the decline of literacy and its potential impact on society, which aligns with the user's taste profile in systems design, political content, and philosophy. |
 | 2026-12-21 | YouTube (Novara Media) | [Is Mass Literacy the Greatest Democratic Triumph Ever?](https://www.youtube.com/shorts/QPqjOz5IHQc) | **3/10** | The content touches on important societal issues but is presented in a surface-level manner, fitting the 'Hard Pass' category as it lacks substantial substance and insight. |
