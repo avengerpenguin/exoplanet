@@ -167,45 +167,63 @@ def fetch_youtube_transcript(video_id: str) -> str | None:
 
 
 def fetch_youtube_transcript(video_id: str) -> str | None:
-    response = requests.get(
-        "https://api.supadata.ai/v1/transcript",
-        params={
-            "url": f"https://youtube.com/watch?v={video_id}",
-            "text": "true",
-            "mode": "native",
-        },
-        headers={"x-api-key": os.environ["SUPADATA_API_KEY"]},
-        timeout=30,
-    )
-    time.sleep(1.1)
+    """Fetch YouTube transcript with retry logic for rate limits."""
+    max_retries = 3
+    base_delay = 2
+    
+    for attempt in range(max_retries):
+        response = requests.get(
+            "https://api.supadata.ai/v1/transcript",
+            params={
+                "url": f"https://youtube.com/watch?v={video_id}",
+                "text": "true",
+                "mode": "native",
+            },
+            headers={"x-api-key": os.environ["SUPADATA_API_KEY"]},
+            timeout=30,
+        )
+        time.sleep(1.1)
 
-    if response.status_code == 206:
-        print(f"No native transcript available for {video_id}", file=sys.stderr)
-        return None
-
-    if not response.ok:
-        print(response.text)
-        try:
-            err = response.json()
-        except requests.exceptions.JSONDecodeError:
-            err = {}
-
-        if (
-            err.get("error") == "invalid-request"
-            and "live" in err.get("details", "").lower()
-        ):
-            print(f"Skipping live stream {video_id}", file=sys.stderr)
+        if response.status_code == 206:
+            print(f"No native transcript available for {video_id}", file=sys.stderr)
             return None
 
+        if not response.ok:
+            print(response.text)
+            try:
+                err = response.json()
+            except requests.exceptions.JSONDecodeError:
+                err = {}
+
+            if (
+                err.get("error") == "invalid-request"
+                and "live" in err.get("details", "").lower()
+            ):
+                print(f"Skipping live stream {video_id}", file=sys.stderr)
+                return None
+
+            # Handle rate limiting with exponential backoff
+            if response.status_code == 429:
+                if attempt < max_retries - 1:
+                    delay = base_delay * (2 ** attempt)
+                    print(f"Rate limited (429) for {video_id}, retrying in {delay}s (attempt {attempt + 1}/{max_retries})", file=sys.stderr)
+                    time.sleep(delay)
+                    continue
+                else:
+                    print(f"Rate limit exceeded after {max_retries} attempts for {video_id}, skipping", file=sys.stderr)
+                    return None
+
+            response.raise_for_status()
+
         response.raise_for_status()
+        content = response.json().get("content")
+        if not content:
+            return None
 
-    response.raise_for_status()
-    content = response.json().get("content")
-    if not content:
-        return None
-
-    print(f"Successfully fetched transcript for {video_id}", file=sys.stderr)
-    return content
+        print(f"Successfully fetched transcript for {video_id}", file=sys.stderr)
+        return content
+    
+    return None
 
 
 def enrich_entry(
