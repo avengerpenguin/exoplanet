@@ -12,7 +12,6 @@ from urllib.parse import parse_qs, urlparse
 import feedparser
 import httpx
 import trafilatura
-from mlx_lm import generate, load
 from pelican.utils import slugify
 from requests.exceptions import RequestException
 from youtube_transcript_api import CouldNotRetrieveTranscript, YouTubeTranscriptApi
@@ -220,6 +219,8 @@ def evaluate_with_llm(
     source_type: str,
     payload: str,
 ) -> dict:
+    from mlx_lm import generate
+
     system_prompt = (
         "You are a strict, discerning personal editorial curator. "
         "Evaluate the item against the user's Taste Profile. "
@@ -372,6 +373,13 @@ def extract_categories(entry: dict, feed_meta: dict | None = None) -> list[str]:
     return categories
 
 
+def load_model(model_id: str):
+    # Import MLX only when curation has items to score.
+    from mlx_lm import load
+
+    return load(model_id)
+
+
 def main():
     config = tomllib.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     taste_profile = TASTE_PATH.read_text(encoding="utf-8")
@@ -425,7 +433,7 @@ def main():
         return
 
     print(f"Loading MLX model ({config['model_id']}) for {len(new_items)} items...")
-    model, tokenizer = load(config["model_id"])
+    model, tokenizer = load_model(config["model_id"])
     now = datetime.now(timezone.utc)
 
     for h, feed_title, source_type, entry, payload, item_dt in new_items:
