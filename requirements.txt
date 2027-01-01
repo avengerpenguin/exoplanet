@@ -34,6 +34,8 @@ click==8.5.1
     # via huggingface-hub
 courlan==1.5.0
     # via trafilatura
+cuda-toolkit[cublas,cudart,cufft,cufile,cupti,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.2.2
+    # via torch
 dateparser==1.5.1
     # via htmldate
 defusedxml==0.7.1
@@ -108,7 +110,7 @@ lxml==6.2.1
     # via
     #   htmldate
     #   trafilatura
-markdown==3.11.4
+markdown==3.11.5
     # via
     #   -r requirements.in
     #   plantuml-markdown
@@ -120,13 +122,9 @@ markupsafe==3.0.4
 mdurl==0.1.2
     # via markdown-it-py
 mlx==0.32.5
-    # via
-    #   mlx-lm
-    #   mlx-whisper
+    # via mlx-whisper
 mlx-lm==0.32.2
     # via -r requirements.in
-mlx-metal==0.32.5
-    # via mlx
 mlx-whisper==0.4.3
     # via -r requirements.in
 more-itertools==11.2.1
@@ -144,6 +142,47 @@ numpy==2.5.5
     #   numba
     #   scipy
     #   transformers
+nvidia-cublas==13.4.1.3
+    # via
+    #   cuda-toolkit
+    #   nvidia-cudnn-cu13
+    #   nvidia-cusolver
+nvidia-cuda-cccl==13.3.5.0.6
+    # via nvidia-nvshmem-cu13
+nvidia-cuda-cupti==13.2.86
+    # via cuda-toolkit
+nvidia-cuda-nvrtc==13.2.86
+    # via
+    #   cuda-toolkit
+    #   nvidia-cublas
+nvidia-cuda-runtime==13.2.86
+    # via cuda-toolkit
+nvidia-cudnn-cu13==9.26.0.51
+    # via torch
+nvidia-cufft==12.2.0.57
+    # via cuda-toolkit
+nvidia-cufile==1.17.1.22
+    # via cuda-toolkit
+nvidia-cusolver==12.2.0.11
+    # via cuda-toolkit
+nvidia-cusparse==12.7.10.12
+    # via
+    #   cuda-toolkit
+    #   nvidia-cusolver
+nvidia-cusparselt-cu13==0.8.1
+    # via torch
+nvidia-nccl-cu13==2.30.7
+    # via torch
+nvidia-nvjitlink==13.5.79
+    # via
+    #   cuda-toolkit
+    #   nvidia-cufft
+    #   nvidia-cusolver
+    #   nvidia-cusparse
+nvidia-nvshmem-cu13==3.7.2
+    # via torch
+nvidia-nvtx==13.2.86
+    # via cuda-toolkit
 ordered-set==4.1.0
     # via pelican
 packaging==26.4
@@ -236,6 +275,8 @@ trafilatura==2.4.0
     # via -r requirements.in
 transformers==5.27.1
     # via mlx-lm
+triton==3.9.0
+    # via torch
 truststore==0.10.5
     # via
     #   httpcore2
