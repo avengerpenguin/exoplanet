@@ -1,29 +1,21 @@
 #!/usr/bin/env python3
 import hashlib
 import json
-import os
 import re
 import sys
-import tempfile
 import tomllib
-import requests
-import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlparse
-from datetime import datetime, timedelta
+from urllib.parse import parse_qs, urlparse
+
 import feedparser
 import httpx
 import trafilatura
 from mlx_lm import generate, load
 from pelican.utils import slugify
-from requests import Session
-from tqdm import tqdm
-from youtube_transcript_api import YouTubeTranscriptApi
-import mlx_whisper
-import yt_dlp
-from youtube_transcript_api.proxies import WebshareProxyConfig
+from requests.exceptions import RequestException
+from youtube_transcript_api import CouldNotRetrieveTranscript, YouTubeTranscriptApi
 
 LOOKBACK_DAYS = 7
 MODEL_REPO = "mlx-community/whisper-small.en-mlx-q4"
@@ -127,103 +119,17 @@ def extract_youtube_id(url: str) -> str | None:
 
 
 def fetch_youtube_transcript(video_id: str) -> str | None:
-    api = YouTubeTranscriptApi(
-        proxy_config=WebshareProxyConfig(
-            proxy_username=os.environ["WEBSHARE_USERNAME"],
-            proxy_password=os.environ["WEBSHARE_PASSWORD"],
-            filter_ip_locations=["us"],
-        ),
-    )
-    transcript = api.fetch(video_id)
-    print(f"Successfully fetched transcript for {video_id}", file=sys.stderr)
-    return " ".join(snippet.text for snippet in transcript)
-
-
-def fetch_youtube_transcript(video_id: str) -> str | None:
-    response = requests.get(
-        "https://api.supadata.ai/v1/transcript",
-        params={
-            "url": f"https://www.youtube.com/watch?v={video_id}",
-            "text": "true",
-            "mode": "native",
-        },
-        headers={"x-api-key": os.environ["SUPADATA_API_KEY"]},
-        timeout=30,
-    )
-    time.sleep(1.1)
-
-    if response.status_code == 206:
-        print(f"No native transcript available for {video_id}", file=sys.stderr)
-        return None
-
-    print(response.text)
-    response.raise_for_status()
-    content = response.json().get("content")
-    if not content:
-        return None
-
-    print(f"Successfully fetched transcript for {video_id}", file=sys.stderr)
-    return content
-
-
-def fetch_youtube_transcript(video_id: str) -> str | None:
-    """Fetch YouTube transcript with retry logic for rate limits."""
-    max_retries = 3
-    base_delay = 2
-    
-    for attempt in range(max_retries):
-        response = requests.get(
-            "https://api.supadata.ai/v1/transcript",
-            params={
-                "url": f"https://youtube.com/watch?v={video_id}",
-                "text": "true",
-                "mode": "native",
-            },
-            headers={"x-api-key": os.environ["SUPADATA_API_KEY"]},
-            timeout=30,
+    """Fetch public captions or let the caller fall back to feed metadata."""
+    try:
+        transcript = YouTubeTranscriptApi().fetch(video_id)
+    except (CouldNotRetrieveTranscript, RequestException) as exc:
+        print(
+            f"Transcript unavailable for {video_id} ({type(exc).__name__})",
+            file=sys.stderr,
         )
-        time.sleep(1.1)
+        return None
 
-        if response.status_code == 206:
-            print(f"No native transcript available for {video_id}", file=sys.stderr)
-            return None
-
-        if not response.ok:
-            print(response.text)
-            try:
-                err = response.json()
-            except requests.exceptions.JSONDecodeError:
-                err = {}
-
-            if (
-                err.get("error") == "invalid-request"
-                and "live" in err.get("details", "").lower()
-            ):
-                print(f"Skipping live stream {video_id}", file=sys.stderr)
-                return None
-
-            # Handle rate limiting with exponential backoff
-            if response.status_code == 429:
-                if attempt < max_retries - 1:
-                    delay = base_delay * (2 ** attempt)
-                    print(f"Rate limited (429) for {video_id}, retrying in {delay}s (attempt {attempt + 1}/{max_retries})", file=sys.stderr)
-                    time.sleep(delay)
-                    continue
-                else:
-                    print(f"Rate limit exceeded after {max_retries} attempts for {video_id}, skipping", file=sys.stderr)
-                    return None
-
-            response.raise_for_status()
-
-        response.raise_for_status()
-        content = response.json().get("content")
-        if not content:
-            return None
-
-        print(f"Successfully fetched transcript for {video_id}", file=sys.stderr)
-        return content
-    
-    return None
+    return " ".join(snippet.text for snippet in transcript).strip() or None
 
 
 def enrich_entry(
@@ -293,7 +199,7 @@ def enrich_entry(
 
     payload = clean_text or summary
     return "Article/Blog", (
-        f"Title: {title}\n{cat_line}\nContent:\n" f"{payload[:max_chars]}"
+        f"Title: {title}\n{cat_line}\nContent:\n{payload[:max_chars]}"
     )
 
 
@@ -329,7 +235,7 @@ def evaluate_with_llm(
         '"reason": "<1 sentence explaining why it fits or fails the taste profile>"}'
     )
     user_prompt = (
-        f"### TASTE PROFILE\n{taste_profile}\n\n" f"### ITEM ({source_type})\n{payload}"
+        f"### TASTE PROFILE\n{taste_profile}\n\n### ITEM ({source_type})\n{payload}"
     )
     print(
         user_prompt if len(user_prompt) <= 200 else user_prompt[:200],
