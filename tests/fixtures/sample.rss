@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Exoplanet Sample Feed</title>
+    <link>https://example.invalid/</link>
+    <description>Two synthetic entries for the offline curation test.</description>
+    <item>
+      <title>Sample with captions</title>
+      <link>https://www.youtube.com/watch?v=caption0001</link>
+      <guid isPermaLink="false">sample-with-captions</guid>
+      <description>This description should not be used when captions exist.</description>
+      <category>Science</category>
+      <pubDate>Thu, 01 Jan 2026 10:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Sample without captions</title>
+      <link>https://www.youtube.com/watch?v=caption0002</link>
+      <guid isPermaLink="false">sample-without-captions</guid>
+      <description>Metadata is available even when captions are blocked.</description>
+      <pubDate>Thu, 01 Jan 2026 09:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
